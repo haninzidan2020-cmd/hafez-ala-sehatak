@@ -23,7 +23,8 @@ import {
   TrendingUp,
   Award,
   Calendar,
-  Volume2
+  Volume2,
+  Phone
 } from 'lucide-react';
 import { 
   format, 
@@ -62,7 +63,7 @@ function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-// خيارات الصوت الجديدة
+// خيارات الصوت
 const SOUND_OPTIONS_LOCAL = [
   { value: 'simple', label: 'صوت بسيط (مرة واحدة)' },
   { value: 'loud', label: 'عالي ومستمر (يتطلب إيقاف)' }
@@ -130,7 +131,7 @@ export default function App() {
           triggerReminder();
         }
       }
-    }, 60000); // يفحص كل دقيقة
+    }, 60000); 
 
     return () => clearInterval(interval);
   }, [profile, logs, lastReminderTime]);
@@ -145,24 +146,21 @@ export default function App() {
       new Notification('حان وقت شرب الماء!', {
         body: isLoud ? 'المنبه شغال! افتح البرنامج لإيقاف الصوت.' : 'حافظ على رطوبة جسمك واشرب كوباً من الماء الآن.',
         icon: 'https://cdn-icons-png.flaticon.com/512/3105/3105807.png',
-        requireInteraction: isLoud // يخلي الإشعار ثابت ميختفيش لوحده لو الصوت عالي
+        requireInteraction: isLoud 
       });
     }
 
     if (isLoud) {
-      // صوت عالي ومستمر
       const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
       audio.loop = true;
       audio.play().catch(() => {});
       setActiveAlarm(audio);
     } else {
-      // صوت بسيط مرة واحدة
       const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3');
       audio.play().catch(() => {});
     }
   };
 
-  // وظيفة إيقاف المنبه
   const stopAlarm = () => {
     if (activeAlarm) {
       activeAlarm.pause();
@@ -190,7 +188,7 @@ export default function App() {
       wakeUpTime: tempWakeUp,
       sleepTime: tempSleep,
       reminderInterval: DEFAULT_REMINDER_INTERVAL,
-      notificationSound: 'simple' // الافتراضي بقى صوت بسيط
+      notificationSound: 'simple'
     };
     setProfile(newProfile);
   };
@@ -276,7 +274,7 @@ export default function App() {
           <div className="bg-blue-600 p-8 text-white text-center">
             <Droplets className="w-16 h-16 mx-auto mb-4 animate-pulse" />
             <h1 className="text-3xl font-bold mb-1">أهلاً بك في حافظ علي صحتك</h1>
-            <p className="text-sm opacity-90 mb-4 font-medium">مقدم البرنامج مصطفي</p>
+            <p className="text-sm opacity-90 mb-4 font-medium">مقدم البرنامج المهندس مصطفي</p>
             <p className="opacity-80">لنبدأ بحساب احتياجك اليومي من الماء</p>
           </div>
 
@@ -474,7 +472,7 @@ export default function App() {
           </div>
           <div className="flex flex-col">
             <span className="font-bold text-xl text-gray-800 leading-tight">حافظ علي صحتك</span>
-            <span className="text-[10px] text-gray-500 font-bold">مقدم البرنامج مصطفي</span>
+            <span className="text-[10px] text-gray-500 font-bold">تصميم وبرمجة م. مصطفى</span>
           </div>
         </div>
         <div className="flex items-center gap-3">
@@ -517,7 +515,7 @@ export default function App() {
             </div>
             <div>
               <div className="text-xs text-blue-600 font-bold">الحالة</div>
-              <div className="text-sm font-black text-blue-700">{progress >= 100 ? 'صحصح وعاش' : 'تحتاج للمزيد'}</div>
+              <div className="text-sm font-black text-blue-700">{progress >= 100 ? 'عاش يا بطل' : 'تحتاج للمزيد'}</div>
             </div>
           </div>
         </div>
@@ -601,6 +599,25 @@ export default function App() {
               ))
             )}
           </div>
+        </div>
+
+        {/* كارت طلب تصميم برنامج */}
+        <div className="bg-gradient-to-r from-blue-600 to-blue-800 rounded-3xl p-6 shadow-lg text-center text-white mt-8">
+          <div className="bg-white/20 w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-3 backdrop-blur-sm">
+            <Phone className="w-6 h-6 text-white" />
+          </div>
+          <h3 className="font-black text-xl mb-2">لطلب تصميم برنامج مشابه</h3>
+          <p className="text-blue-100 text-sm mb-4">
+            هل أعجبك هذا الموقع؟ تواصل مع المهندس مصطفى لتصميم وبرمجة موقعك الخاص.
+          </p>
+          <a 
+            href="https://wa.me/201211638551" 
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white text-blue-700 font-black py-3 px-6 rounded-xl flex items-center justify-center gap-2 hover:bg-gray-50 transition-all active:scale-95 shadow-md"
+          >
+            <span dir="ltr">012 1163 8551</span>
+          </a>
         </div>
       </main>
 
