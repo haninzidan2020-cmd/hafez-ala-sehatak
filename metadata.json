@@ -1,0 +1,5 @@
+{
+  "name": "مرتوي - رفيق شرب الماء",
+  "description": "تطبيق لحساب احتياجك اليومي من الماء وتذكيرك بمواعيد الشرب بانتظام.",
+  "requestFramePermissions": ["notifications"]
+}
