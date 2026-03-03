@@ -23,8 +23,7 @@ import {
   TrendingUp,
   Award,
   Calendar,
-  Volume2,
-  ChevronLeft
+  Volume2
 } from 'lucide-react';
 import { 
   format, 
@@ -35,8 +34,7 @@ import {
   subDays, 
   startOfDay, 
   eachDayOfInterval, 
-  isSameDay,
-  differenceInDays
+  isSameDay
 } from 'date-fns';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
@@ -57,13 +55,18 @@ import {
   ACTIVITY_OPTIONS, 
   CLIMATE_OPTIONS, 
   GENDER_OPTIONS,
-  SOUND_OPTIONS,
   DEFAULT_REMINDER_INTERVAL 
 } from './constants';
 
 function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
+
+// خيارات الصوت الجديدة
+const SOUND_OPTIONS_LOCAL = [
+  { value: 'simple', label: 'صوت بسيط (مرة واحدة)' },
+  { value: 'loud', label: 'عالي ومستمر (يتطلب إيقاف)' }
+];
 
 export default function App() {
   // --- State ---
@@ -80,6 +83,9 @@ export default function App() {
   const [showStats, setShowStats] = useState(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [lastReminderTime, setLastReminderTime] = useState<number | null>(null);
+  
+  // حالة تشغيل المنبه المستمر
+  const [activeAlarm, setActiveAlarm] = useState<HTMLAudioElement | null>(null);
 
   // --- Onboarding State ---
   const [step, setStep] = useState(1);
@@ -124,7 +130,7 @@ export default function App() {
           triggerReminder();
         }
       }
-    }, 60000);
+    }, 60000); // يفحص كل دقيقة
 
     return () => clearInterval(interval);
   }, [profile, logs, lastReminderTime]);
@@ -132,17 +138,36 @@ export default function App() {
   // --- Handlers ---
   const triggerReminder = () => {
     setLastReminderTime(Date.now());
+    
+    const isLoud = profile?.notificationSound === 'loud';
+
     if (notificationsEnabled) {
       new Notification('حان وقت شرب الماء!', {
-        body: 'حافظ على رطوبة جسمك واشرب كوباً من الماء الآن.',
-        icon: 'https://cdn-icons-png.flaticon.com/512/3105/3105807.png'
+        body: isLoud ? 'المنبه شغال! افتح البرنامج لإيقاف الصوت.' : 'حافظ على رطوبة جسمك واشرب كوباً من الماء الآن.',
+        icon: 'https://cdn-icons-png.flaticon.com/512/3105/3105807.png',
+        requireInteraction: isLoud // يخلي الإشعار ثابت ميختفيش لوحده لو الصوت عالي
       });
-      
-      // Play sound if selected
-      if (profile?.notificationSound !== 'default') {
-        const audio = new Audio(`https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3`); // Mock sound
-        audio.play().catch(() => {});
-      }
+    }
+
+    if (isLoud) {
+      // صوت عالي ومستمر
+      const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3');
+      audio.loop = true;
+      audio.play().catch(() => {});
+      setActiveAlarm(audio);
+    } else {
+      // صوت بسيط مرة واحدة
+      const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2571/2571-preview.mp3');
+      audio.play().catch(() => {});
+    }
+  };
+
+  // وظيفة إيقاف المنبه
+  const stopAlarm = () => {
+    if (activeAlarm) {
+      activeAlarm.pause();
+      activeAlarm.currentTime = 0;
+      setActiveAlarm(null);
     }
   };
 
@@ -165,7 +190,7 @@ export default function App() {
       wakeUpTime: tempWakeUp,
       sleepTime: tempSleep,
       reminderInterval: DEFAULT_REMINDER_INTERVAL,
-      notificationSound: 'default'
+      notificationSound: 'simple' // الافتراضي بقى صوت بسيط
     };
     setProfile(newProfile);
   };
@@ -209,7 +234,6 @@ export default function App() {
         currentStreak++;
         checkDate = subDays(checkDate, 1);
       } else {
-        // If it's today and goal not met yet, don't break streak yet
         if (isToday(checkDate)) {
           checkDate = subDays(checkDate, 1);
           continue;
@@ -232,7 +256,7 @@ export default function App() {
       const dayLogs = logs.filter(l => isSameDay(l.timestamp, day));
       const total = dayLogs.reduce((sum, l) => sum + l.amount, 0);
       return {
-        name: format(day, 'EEE', { locale: undefined }), // Simplified for now
+        name: format(day, 'EEE', { locale: undefined }),
         total,
         goal: profile.dailyGoal,
         date: format(day, 'MMM dd')
@@ -409,6 +433,39 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F0F4F8] font-sans pb-24" dir="rtl">
+      
+      {/* شاشة المنبه المستمر (تظهر فقط عند الرنين) */}
+      <AnimatePresence>
+        {activeAlarm && (
+          <motion.div 
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 bg-red-600/95 z-[100] flex flex-col items-center justify-center p-6 text-white"
+          >
+            <Bell className="w-32 h-32 mb-8 animate-bounce" />
+            <h2 className="text-5xl font-black mb-4 text-center">حان وقت الماء!</h2>
+            <p className="text-2xl mb-12 text-center opacity-90">جسمك يحتاج للترطيب الآن</p>
+            
+            <div className="w-full max-w-sm space-y-4">
+              <button 
+                onClick={() => { stopAlarm(); addLog(250); }}
+                className="w-full bg-white text-red-600 py-5 rounded-2xl font-black text-xl hover:bg-gray-100 shadow-xl transition-all active:scale-95"
+              >
+                شربت (250 مل) وأوقف الصوت
+              </button>
+              
+              <button 
+                onClick={stopAlarm}
+                className="w-full bg-red-800 text-white py-4 rounded-2xl font-bold text-lg hover:bg-red-900 transition-all active:scale-95"
+              >
+                إيقاف الصوت فقط
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Header */}
       <header className="bg-white px-6 py-4 flex items-center justify-between shadow-sm sticky top-0 z-10">
         <div className="flex items-center gap-2">
@@ -675,6 +732,7 @@ export default function App() {
                         onChange={(e) => setProfile({...profile, reminderInterval: Number(e.target.value)})}
                         className="bg-white border-none rounded-lg p-2 font-bold text-blue-600 outline-none"
                       >
+                        <option value={1}>كل دقيقة (للاختبار)</option>
                         <option value={30}>كل 30 دقيقة</option>
                         <option value={60}>كل ساعة</option>
                         <option value={90}>كل ساعة ونصف</option>
@@ -683,14 +741,14 @@ export default function App() {
                     </div>
                     <div className="flex items-center justify-between p-4 bg-gray-50 rounded-2xl">
                       <span className="text-gray-600 flex items-center gap-2">
-                        <Volume2 className="w-4 h-4" /> صوت التنبيه
+                        <Volume2 className="w-4 h-4" /> نوع الصوت
                       </span>
                       <select 
-                        value={profile.notificationSound}
+                        value={profile.notificationSound || 'simple'}
                         onChange={(e) => setProfile({...profile, notificationSound: e.target.value})}
                         className="bg-white border-none rounded-lg p-2 font-bold text-blue-600 outline-none"
                       >
-                        {SOUND_OPTIONS.map(opt => (
+                        {SOUND_OPTIONS_LOCAL.map(opt => (
                           <option key={opt.value} value={opt.value}>{opt.label}</option>
                         ))}
                       </select>
